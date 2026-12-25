@@ -41,9 +41,30 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:right;
 <section class="card hidden" id="app">
 <div class="topline"><div><h2 style="margin-bottom:4px">لوحة المصبغة</h2><div class="muted" id="who"></div></div><button class="secondary" id="logout">تسجيل خروج</button></div>
 <div class="status" id="notice">متصل.</div>
-<div class="actions"><button id="showNew">＋ فاتورة جديدة</button><button class="secondary" id="refresh">تحديث الفواتير</button></div>
+<div class="actions"><button id="showNew">＋ فاتورة جديدة</button><button class="secondary" id="showEmployees">إدارة الموظفين</button><button class="secondary" id="refresh">تحديث الفواتير</button></div>
 </section>
-<section class="card hidden" id="newInvoice">
+<section class="card hidden" id="employees">
+<h2>إدارة الموظفين</h2>
+<div class="field">
+<label>اسم الموظف</label>
+<input id="employeeName" placeholder="اكتب اسم الموظف">
+</div>
+
+<div class="field">
+<label>البريد الإلكتروني</label>
+<input id="employeeEmail" type="email" placeholder="example@email.com">
+</div>
+
+<div class="field">
+<label>كلمة المرور</label>
+<input id="employeePassword" type="password" placeholder="كلمة مرور الموظف">
+</div>
+
+<button id="createEmployee">إنشاء حساب موظف</button>
+
+<div id="employeesList"></div>
+</section> 
+ <section class="card hidden" id="newInvoice">
 <h2>إنشاء فاتورة جديدة</h2>
 <div class="row">
 <div><label>اسم الزبون</label><input id="customer" required></div>
@@ -171,7 +192,8 @@ $('login').onclick=async()=>{
 };
 $('logout').onclick=async()=>{if(realtime)sb.removeChannel(realtime);await sb.auth.signOut();currentUser=null;currentProfile=null;show('app',false);show('listCard',false);show('detailCard',false);show('auth');msg('تم تسجيل الخروج.')};
 $('showNew').onclick=()=>{show('newInvoice');$('received').value=dateToday();initItems()};
-$('addItem').onclick=addItem;$('cancelNew').onclick=()=>show('newInvoice',false);$('saveInvoice').onclick=saveInvoice;
+$('showEmployees').onclick=()=>{if(currentProfile.role!=='manager'){alert('هذه الصفحة للمدير فقط');return}show('newInvoice',false);show('employees');$('employeesList').textContent='جاري التحميل...'};
+ $('addItem').onclick=addItem;$('cancelNew').onclick=()=>show('newInvoice',false);$('saveInvoice').onclick=saveInvoice;
 $('refresh').onclick=()=>loadInvoices().then(()=>msg('تم تحديث الفواتير.')).catch(e=>msg(e.message));
 $('search').oninput=renderInvoices;$('closeDetail').onclick=()=>show('detailCard',false);
 const c=config();
