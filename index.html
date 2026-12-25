@@ -391,6 +391,7 @@ $('showFinance').onclick=async()=>{
   msg('خطأ في تحميل الحسابات: '+e.message);
  }
 };
+ $('closeFinance').onclick=()=>show('finance',false);
 $('saveExpense').onclick=saveExpense;
 $('addItem').onclick=addItem;$('cancelNew').onclick=()=>show('newInvoice',false);$('saveInvoice').onclick=saveInvoice;
 $('refresh').onclick=()=>loadInvoices().then(()=>msg('تم تحديث الفواتير.')).catch(e=>msg(e.message));
