@@ -208,6 +208,45 @@ async function loadInvoices(){
   ?expenses.map(x=>`<div class="item"><b>${esc(x.description)}</b><div>${money(x.amount)} — ${esc(x.expense_date)}</div></div>`).join('')
   :'لا توجد مصروفات مسجلة حالياً.';
  }
+ async function saveExpense(){
+ const description=$('expenseDescription').value.trim();
+ const amount=Number($('expenseAmount').value);
+ const expenseDate=$('expenseDate').value||dateToday();
+
+ if(!description){
+  alert('اكتب وصف المصروف');
+  return;
+ }
+
+ if(!Number.isFinite(amount)||amount<=0){
+  alert('اكتب مبلغاً صحيحاً');
+  return;
+ }
+
+ try{
+  $('saveExpense').disabled=true;
+
+  const {error}=await sb.from('expenses').insert({
+   description:description,
+   amount:amount,
+   expense_date:expenseDate,
+   recorded_by:currentUser.id
+  });
+
+  if(error)throw error;
+
+  $('expenseDescription').value='';
+  $('expenseAmount').value='';
+  $('expenseDate').value='';
+
+  await loadFinance();
+  msg('تم حفظ المصروف بنجاح.');
+ }catch(e){
+  msg('تعذر حفظ المصروف: '+e.message);
+ }finally{
+  $('saveExpense').disabled=false;
+ }
+ }
 function renderInvoices(){
  const q=$('search').value.trim().toLowerCase();
  const arr=invoices.filter(x=>[String(x.invoice_no),x.customer_name||'',x.phone||''].join(' ').toLowerCase().includes(q));
@@ -352,7 +391,8 @@ $('showFinance').onclick=async()=>{
   msg('خطأ في تحميل الحسابات: '+e.message);
  }
 };
- $('addItem').onclick=addItem;$('cancelNew').onclick=()=>show('newInvoice',false);$('saveInvoice').onclick=saveInvoice;
+$('saveExpense').onclick=saveExpense;
+$('addItem').onclick=addItem;$('cancelNew').onclick=()=>show('newInvoice',false);$('saveInvoice').onclick=saveInvoice;
 $('refresh').onclick=()=>loadInvoices().then(()=>msg('تم تحديث الفواتير.')).catch(e=>msg(e.message));
 $('search').oninput=renderInvoices;$('closeDetail').onclick=()=>show('detailCard',false);
 const c=config();
