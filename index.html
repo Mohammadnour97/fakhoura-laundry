@@ -247,7 +247,11 @@ async function loadInvoices(){
 
   alert('تم إنشاء حساب الموظف بنجاح.');
  }catch(e){
-  alert('تعذر إنشاء حساب الموظف: '+JSON.stringify(e));
+  let details=e.message;
+try{
+ if(e.context) details=await e.context.clone().text();
+}catch(_){}
+alert('تعذر إنشاء حساب الموظف: '+details);
  }finally{
   $('createEmployee').disabled=false;
  }
