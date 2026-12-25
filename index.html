@@ -64,6 +64,32 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:right;
 
 <div id="employeesList"></div>
 </section> 
+<section class="card hidden" id="finance">
+<h2>الحسابات المالية</h2>
+<div class="row">
+<div class="item"><label>دخل اليوم</label><h2 id="todayIncome">0 ل.س</h2></div>
+<div class="item"><label>مصروفات اليوم</label><h2 id="todayExpenses">0 ل.س</h2></div>
+<div class="item"><label>صافي اليوم</label><h2 id="todayNet">0 ل.س</h2></div>
+<div class="item"><label>الديون الحالية</label><h2 id="totalDebts">0 ل.س</h2></div>
+<div class="item"><label>دخل الشهر</label><h2 id="monthIncome">0 ل.س</h2></div>
+<div class="item"><label>مصروفات الشهر</label><h2 id="monthExpenses">0 ل.س</h2></div>
+<div class="item"><label>صافي الشهر</label><h2 id="monthNet">0 ل.س</h2></div>
+</div>
+<h2 style="margin-top:18px">تسجيل مصروف</h2>
+<label>وصف المصروف</label>
+<input id="expenseDescription" placeholder="مثلاً: كهرباء أو مواد تنظيف">
+<label>المبلغ (ل.س)</label>
+<input id="expenseAmount" type="number" min="1" placeholder="المبلغ">
+<label>تاريخ المصروف</label>
+<input id="expenseDate" type="date">
+<div class="actions">
+<button id="saveExpense">حفظ المصروف</button>
+<button class="secondary" id="refreshFinance">تحديث الحسابات</button>
+<button class="secondary" id="closeFinance">إغلاق</button>
+</div>
+<h2 style="margin-top:18px">سجل المصروفات</h2>
+<div id="expensesList"></div>
+</section>
  <section class="card hidden" id="newInvoice">
 <h2>إنشاء فاتورة جديدة</h2>
 <div class="row">
