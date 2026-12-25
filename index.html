@@ -344,6 +344,14 @@ $('showFinance').onclick=async()=>{
   msg('خطأ في تحميل الحسابات: '+e.message);
  }
 };
+ $('refreshFinance').onclick=async()=>{
+ try{
+  await loadFinance();
+  msg('تم تحديث الحسابات المالية.');
+ }catch(e){
+  msg('خطأ في تحميل الحسابات: '+e.message);
+ }
+};
  $('addItem').onclick=addItem;$('cancelNew').onclick=()=>show('newInvoice',false);$('saveInvoice').onclick=saveInvoice;
 $('refresh').onclick=()=>loadInvoices().then(()=>msg('تم تحديث الفواتير.')).catch(e=>msg(e.message));
 $('search').oninput=renderInvoices;$('closeDetail').onclick=()=>show('detailCard',false);
