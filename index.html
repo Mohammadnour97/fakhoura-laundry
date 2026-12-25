@@ -1,64 +1,180 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>مصبغة الفاخورة</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-body{font-family:Arial;background:#f1f5f9;margin:0;color:#17324d}
-header{background:#123d68;color:white;padding:25px;text-align:center}
-main{padding:16px;max-width:600px;margin:auto}
-.card{background:white;padding:18px;border-radius:14px;margin:14px 0}
-input,select,button{box-sizing:border-box;width:100%;padding:13px;margin:7px 0;border:1px solid #ccd5df;border-radius:8px;font-size:16px}
-button{background:#164b78;color:white;border:0;font-weight:bold}
-h2{font-size:19px}
-</style>
-</head>
+:root{--navy:#12324a;--blue:#176b87;--gold:#d5a84b;--bg:#f3f6f8;--line:#dce4e9}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Tahoma,Arial,sans-serif;color:#1c2933}
+header{background:linear-gradient(120deg,var(--navy),var(--blue));color:white;padding:22px 18px}
+header h1{margin:0 0 6px;font-size:25px}header p{margin:0;color:#e3edf2;font-size:13px}
+main{max-width:1000px;margin:18px auto;padding:0 12px}.card{background:white;border:1px solid var(--line);border-radius:15px;padding:16px;margin-bottom:14px;box-shadow:0 3px 14px #18394a0a}
+h2{font-size:18px;margin:0 0 14px;color:var(--navy)}label{display:block;font-size:13px;margin:9px 0 5px;color:#425563}
+input,select,button{font:inherit}input,select{width:100%;padding:11px;border:1px solid #cbd6dd;border-radius:9px;background:white}
+button{border:0;border-radius:9px;padding:11px 15px;background:var(--blue);color:white;cursor:pointer;font-weight:bold}
+button.secondary{background:#e8eef2;color:var(--navy)}button.danger{background:#a83232}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.hidden{display:none!important}.muted{color:#657782;font-size:13px}.status{padding:9px 11px;background:#eef5f7;border-radius:9px;margin:10px 0;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:right;padding:10px 7px;border-bottom:1px solid var(--line)}th{color:var(--navy);background:#f7fafb}
+.item{border:1px solid var(--line);padding:11px;border-radius:10px;margin:9px 0}
+.pill{display:inline-block;padding:4px 8px;border-radius:20px;background:#eef3f6;font-size:12px}
+.topline{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+@media(max-width:600px){.row{grid-template-columns:1fr}header h1{font-size:21px}table{font-size:12px}th,td{padding:8px 4px}}
+</style></head>
 <body>
-<header>
-<h1>مصبغة الفاخورة</h1>
-<p>الفواتير • الخدمات • حسابات الزبائن</p>
-</header>
+<header><h1>مصبغة الفاخورة</h1><p>الفواتير • الخدمات • حسابات الزبائن</p></header>
 <main>
-<div class="card">
-<h2>فاتورة جديدة</h2>
-<input id="customer" placeholder="اسم الزبون">
-<input id="phone" placeholder="رقم الهاتف">
-<select id="service">
-<option>غسيل</option>
-<option>كوي</option>
-<option>غسيل وكوي</option>
-<option>غسيل حرامات</option>
-<option>غسيل سجاد</option>
-<option>صباغ</option>
-</select>
-<input id="piece" placeholder="اسم القطعة">
-<input id="quantity" type="number" placeholder="العدد">
-<input id="price" type="number" placeholder="سعر القطعة">
-<button onclick="addInvoice()">حفظ الفاتورة</button>
+<section class="card" id="setup">
+<h2>إعداد الاتصال بقاعدة البيانات</h2>
+<p class="muted">أدخل رابط مشروع Supabase ومفتاح Publishable فقط. لا تضع Secret key أو service_role هنا.</p>
+<label>رابط المشروع</label><input id="projectUrl" value="https://swbbindsjpkevficddww.supabase.co" dir="ltr">
+<label>Publishable key</label><input id="publishableKey" placeholder="sb_publishable_..." dir="ltr" autocomplete="off">
+<div class="actions"><button id="saveConfig">حفظ الإعدادات والاتصال</button></div>
+</section>
+<section class="card hidden" id="auth">
+<div class="topline"><h2>تسجيل الدخول</h2><span class="pill">اتصال قاعدة البيانات</span></div>
+<label>البريد الإلكتروني</label><input id="email" type="email" dir="ltr" autocomplete="username">
+<label>كلمة المرور</label><input id="password" type="password" autocomplete="current-password">
+<div class="actions"><button id="login">دخول</button><button class="secondary" id="changeConfig">تعديل إعداد الاتصال</button></div>
+</section>
+<section class="card hidden" id="app">
+<div class="topline"><div><h2 style="margin-bottom:4px">لوحة المصبغة</h2><div class="muted" id="who"></div></div><button class="secondary" id="logout">تسجيل خروج</button></div>
+<div class="status" id="notice">متصل.</div>
+<div class="actions"><button id="showNew">＋ فاتورة جديدة</button><button class="secondary" id="refresh">تحديث الفواتير</button></div>
+</section>
+<section class="card hidden" id="newInvoice">
+<h2>إنشاء فاتورة جديدة</h2>
+<div class="row">
+<div><label>اسم الزبون</label><input id="customer" required></div>
+<div><label>رقم الهاتف</label><input id="phone" inputmode="tel"></div>
+<div><label>تاريخ الاستلام</label><input id="received" type="date"></div>
+<div><label>موعد التسليم</label><input id="due" type="date"></div>
 </div>
-<div class="card">
-<h2>الفواتير والطلبات</h2>
-<div id="invoices">لا توجد فواتير بعد</div>
+<h2 style="margin-top:18px">الأغراض والخدمات</h2>
+<div id="items"></div>
+<div class="actions"><button class="secondary" id="addItem">＋ إضافة غرض</button></div>
+<div class="row" style="margin-top:12px">
+<div><label>المقبوض (ل.س)</label><input id="paid" type="number" min="0" value="0"></div>
+<div><label>حالة الطلب</label><select id="status"><option>قيد العمل</option><option>جاهز</option><option>تم التسليم</option></select></div>
 </div>
+<div class="status" id="total">الإجمالي: 0 ل.س</div>
+<div class="actions"><button id="saveInvoice">حفظ الفاتورة</button><button class="secondary" id="cancelNew">إلغاء</button></div>
+</section>
+<section class="card hidden" id="listCard">
+<div class="topline"><h2>الفواتير والطلبات</h2><span class="muted" id="count"></span></div>
+<label>بحث برقم الفاتورة أو اسم الزبون أو الهاتف</label><input id="search" placeholder="اكتب للبحث...">
+<div style="overflow:auto;margin-top:10px"><table><thead><tr><th>رقم</th><th>الزبون</th><th>الإجمالي</th><th>المقبوض</th><th>المتبقي</th><th>الحالة</th><th>التفاصيل</th></tr></thead><tbody id="invoiceRows"></tbody></table></div>
+</section>
+<section class="card hidden" id="detailCard"><div class="topline"><h2 id="detailTitle">تفاصيل الفاتورة</h2><button class="secondary" id="closeDetail">إغلاق</button></div><div id="detailBody"></div><div class="actions" id="detailActions"></div></section>
 </main>
 <script>
-function addInvoice(){
-let name=document.getElementById('customer').value;
-let phone=document.getElementById('phone').value;
-let service=document.getElementById('service').value;
-let piece=document.getElementById('piece').value;
-let qty=Number(document.getElementById('quantity').value);
-let price=Number(document.getElementById('price').value);
-if(!name||!piece||qty<=0||price<0){alert('يرجى إدخال البيانات');return;}
-let total=qty*price;
-let old=document.getElementById('invoices').innerHTML;
-if(old==='لا توجد فواتير بعد')old='';
-document.getElementById('invoices').innerHTML=old+
-'<div class="card"><b>'+name+'</b><br>'+phone+
-'<br>'+piece+' - '+service+'<br>العدد: '+qty+
-'<br>الإجمالي: '+total+'</div>';
+(() => {
+const $ = id => document.getElementById(id);
+let sb=null, currentUser=null, currentProfile=null, invoices=[], realtime=null, selectedInvoice=null;
+const services=['غسيل','كوي','غسيل وكوي','غسيل حرامات','غسيل سجاد','صباغ'];
+function msg(s){$('notice').textContent=s}
+function show(id,on=true){$(id).classList.toggle('hidden',!on)}
+function dateToday(){return new Date().toISOString().slice(0,10)}
+function money(n){return Number(n||0).toLocaleString('en-US')+' ل.س'}
+function config(){return {url:localStorage.getItem('fakhoura_url')||'',key:localStorage.getItem('fakhoura_key')||''}}
+function connect(url,key){
+ if(!window.supabase?.createClient) throw new Error('تعذر تحميل مكتبة الاتصال. تأكد من الإنترنت ثم أعد فتح الملف.');
+ sb=window.supabase.createClient(url,key);
 }
-</script>
-</body>
-</html>
+function initItems(){
+ $('items').innerHTML=''; addItem();
+}
+function addItem(){
+ const d=document.createElement('div'); d.className='item';
+ d.innerHTML=`<div class="row"><div><label>اسم الغرض</label><input class="piece" placeholder="مثلاً: قميص"></div><div><label>الخدمة</label><select class="service">${services.map(s=>`<option>${s}</option>`).join('')}</select></div><div><label>الكمية</label><input class="qty" type="number" min="1" value="1"></div><div><label>سعر القطعة (ل.س)</label><input class="price" type="number" min="0" value="0"></div></div><div class="actions"><button type="button" class="secondary remove">حذف هذا الغرض</button></div>`;
+ d.querySelectorAll('input').forEach(x=>x.addEventListener('input',calcTotal));
+ d.querySelector('.remove').onclick=()=>{d.remove();calcTotal()};
+ $('items').appendChild(d); calcTotal();
+}
+function readItems(){
+ return [...$('items').querySelectorAll('.item')].map(d=>({
+ piece_name:d.querySelector('.piece').value.trim(),service:d.querySelector('.service').value,
+ quantity:Math.max(1,parseInt(d.querySelector('.qty').value||'1',10)),
+ unit_price:Math.max(0,Number(d.querySelector('.price').value||0))
+ }));
+}
+function calcTotal(){const t=readItems().reduce((s,x)=>s+x.quantity*x.unit_price,0);$('total').textContent='الإجمالي: '+money(t);return t}
+async function loadProfile(){
+ const {data,error}=await sb.from('profiles').select('full_name,role').eq('id',currentUser.id).single();
+ if(error) throw new Error('تعذر قراءة صلاحية الحساب من profiles: '+error.message);
+ currentProfile=data;
+ $('who').textContent=(data.full_name||currentUser.email)+' — '+(data.role==='manager'?'مدير':'موظف');
+}
+async function loadInvoices(){
+ const {data,error}=await sb.from('invoices').select('id,invoice_no,customer_name,phone,received_date,due_date,status,total,paid,created_at').order('invoice_no',{ascending:false});
+ if(error) throw error; invoices=data||[]; renderInvoices();
+}
+function renderInvoices(){
+ const q=$('search').value.trim().toLowerCase();
+ const arr=invoices.filter(x=>[String(x.invoice_no),x.customer_name||'',x.phone||''].join(' ').toLowerCase().includes(q));
+ $('count').textContent=arr.length+' فاتورة';
+ $('invoiceRows').innerHTML=arr.map(x=>`<tr><td>${x.invoice_no}</td><td>${esc(x.customer_name)}</td><td>${money(x.total)}</td><td>${money(x.paid)}</td><td>${money(Number(x.total)-Number(x.paid))}</td><td><span class="pill">${esc(x.status)}</span></td><td><button class="secondary open" data-id="${x.id}">فتح</button></td></tr>`).join('');
+ $('invoiceRows').querySelectorAll('.open').forEach(b=>b.onclick=()=>openInvoice(b.dataset.id));
+}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function openInvoice(id){
+ const inv=invoices.find(x=>x.id===id); if(!inv)return;
+ const {data:items,error}=await sb.from('invoice_items').select('piece_name,service,quantity,unit_price').eq('invoice_id',id);
+ if(error){msg(error.message);return}
+ selectedInvoice=inv;
+ $('detailTitle').textContent='فاتورة رقم '+inv.invoice_no;
+ $('detailBody').innerHTML=`<p><b>الزبون:</b> ${esc(inv.customer_name)} — ${esc(inv.phone||'')}</p><p><b>الاستلام:</b> ${esc(inv.received_date||'')} — <b>التسليم:</b> ${esc(inv.due_date||'')}</p><p><b>الحالة:</b> ${esc(inv.status)}</p><table><thead><tr><th>الغرض</th><th>الخدمة</th><th>الكمية</th><th>سعر القطعة</th><th>المجموع</th></tr></thead><tbody>${(items||[]).map(i=>`<tr><td>${esc(i.piece_name)}</td><td>${esc(i.service)}</td><td>${i.quantity}</td><td>${money(i.unit_price)}</td><td>${money(i.quantity*i.unit_price)}</td></tr>`).join('')}</tbody></table><p><b>الإجمالي:</b> ${money(inv.total)} | <b>المقبوض:</b> ${money(inv.paid)} | <b>المتبقي:</b> ${money(inv.total-inv.paid)}</p>`;
+ $('detailActions').innerHTML='';
+ const st=document.createElement('select'); st.innerHTML=['قيد العمل','جاهز','تم التسليم'].map(s=>`<option ${s===inv.status?'selected':''}>${s}</option>`).join('');
+ const upd=document.createElement('button');upd.textContent='حفظ الحالة';upd.onclick=async()=>{const {error}=await sb.from('invoices').update({status:st.value}).eq('id',id);if(error)msg(error.message);else{msg('تم تحديث الحالة.');await loadInvoices();openInvoice(id)}};
+ $('detailActions').append(st,upd);
+ if(currentProfile.role==='manager'){const del=document.createElement('button');del.className='danger';del.textContent='حذف الفاتورة';del.onclick=async()=>{if(!confirm('متأكد من حذف الفاتورة رقم '+inv.invoice_no+'؟'))return;const {error}=await sb.from('invoices').delete().eq('id',id);if(error)msg('لم يتم الحذف: '+error.message);else{show('detailCard',false);msg('تم حذف الفاتورة.');await loadInvoices()}};$('detailActions').append(del)}
+ show('detailCard');
+}
+async function saveInvoice(){
+ const name=$('customer').value.trim(); if(!name){alert('اكتب اسم الزبون أولاً');return}
+ const items=readItems(); if(!items.length||items.some(x=>!x.piece_name)){alert('أضف غرضاً واكتب اسمه لكل سطر');return}
+ const total=calcTotal(), paid=Number($('paid').value||0);
+ if(paid<0||paid>total){alert('تأكد من قيمة المقبوض؛ يجب ألا تتجاوز الإجمالي.');return}
+ $('saveInvoice').disabled=true;
+ try{
+  const payload={customer_name:name,phone:$('phone').value.trim(),received_date:$('received').value||dateToday(),due_date:$('due').value||null,status:$('status').value,total,paid,created_by:currentUser.id};
+  const {data,error}=await sb.from('invoices').insert(payload).select('id,invoice_no').single();
+  if(error)throw error;
+  const rows=items.map(x=>({...x,invoice_id:data.id}));
+  const ins=await sb.from('invoice_items').insert(rows); if(ins.error)throw new Error('تم إنشاء رأس الفاتورة لكن تعذرت إضافة الأغراض: '+ins.error.message+' — راجع الفاتورة قبل إعادة المحاولة.');
+  msg('تم حفظ الفاتورة رقم '+data.invoice_no);
+  show('newInvoice',false); $('customer').value='';$('phone').value='';$('paid').value='0';$('status').value='قيد العمل';initItems();await loadInvoices();
+ }catch(e){msg('خطأ: '+e.message)}finally{$('saveInvoice').disabled=false}
+}
+async function afterLogin(){
+ show('auth',false);show('app');show('listCard');
+ try{await loadProfile();await loadInvoices();show('setup',false);msg('تم الاتصال بنجاح. الفواتير تتحدث عند التحديث.');startRealtime()}
+ catch(e){msg('مشكلة في تحميل بيانات الحساب: '+e.message)}
+}
+function startRealtime(){
+ if(realtime)sb.removeChannel(realtime);
+ realtime=sb.channel('fakhoura-live').on('postgres_changes',{event:'*',schema:'public',table:'invoices'},()=>loadInvoices().catch(e=>msg(e.message))).subscribe();
+}
+$('saveConfig').onclick=async()=>{
+ const url=$('projectUrl').value.trim(),key=$('publishableKey').value.trim();
+ if(!url.startsWith('https://')||!key.startsWith('sb_publishable_')){alert('تأكد من رابط المشروع ومن أن المفتاح يبدأ بـ sb_publishable_');return}
+ localStorage.setItem('fakhoura_url',url);localStorage.setItem('fakhoura_key',key);
+ try{connect(url,key);show('setup',false);show('auth');msg('أدخل بيانات حساب المدير لتسجيل الدخول.')}
+ catch(e){alert(e.message)}
+};
+$('changeConfig').onclick=()=>{show('auth',false);show('setup')};
+$('login').onclick=async()=>{
+ try{const {data,error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;currentUser=data.user;await afterLogin()}
+ catch(e){alert('تعذر تسجيل الدخول: '+e.message)}
+};
+$('logout').onclick=async()=>{if(realtime)sb.removeChannel(realtime);await sb.auth.signOut();currentUser=null;currentProfile=null;show('app',false);show('listCard',false);show('detailCard',false);show('auth');msg('تم تسجيل الخروج.')};
+$('showNew').onclick=()=>{show('newInvoice');$('received').value=dateToday();initItems()};
+$('addItem').onclick=addItem;$('cancelNew').onclick=()=>show('newInvoice',false);$('saveInvoice').onclick=saveInvoice;
+$('refresh').onclick=()=>loadInvoices().then(()=>msg('تم تحديث الفواتير.')).catch(e=>msg(e.message));
+$('search').oninput=renderInvoices;$('closeDetail').onclick=()=>show('detailCard',false);
+const c=config();
+if(c.url&&c.key){$('projectUrl').value=c.url;$('publishableKey').value=c.key;try{connect(c.url,c.key);show('setup',false);show('auth')}catch(e){show('setup')}}
+})();
+</script></body></html>
