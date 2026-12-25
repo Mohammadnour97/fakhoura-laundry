@@ -157,6 +157,57 @@ async function loadInvoices(){
  const {data,error}=await sb.from('invoices').select('id,invoice_no,customer_name,phone,received_date,due_date,status,total,paid,created_at').order('invoice_no',{ascending:false});
  if(error) throw error; invoices=data||[]; renderInvoices();
 }
+ async function loadFinance(){
+ if(currentProfile?.role!=='manager') return;
+
+ const today=dateToday();
+ const month=today.slice(0,7);
+
+ const [payRes,expRes,invRes]=await Promise.all([
+  sb.from('payments').select('amount,payment_date'),
+  sb.from('expenses').select('amount,expense_date,description,recorded_by').order('expense_date',{ascending:false}),
+  sb.from('invoices').select('total,paid')
+ ]);
+
+ if(payRes.error) throw payRes.error;
+ if(expRes.error) throw expRes.error;
+ if(invRes.error) throw invRes.error;
+
+ const payments=payRes.data||[];
+ const expenses=expRes.data||[];
+ const allInvoices=invRes.data||[];
+
+ const todayIncome=payments
+  .filter(x=>x.payment_date===today)
+  .reduce((s,x)=>s+Number(x.amount||0),0);
+
+ const todayExpenses=expenses
+  .filter(x=>x.expense_date===today)
+  .reduce((s,x)=>s+Number(x.amount||0),0);
+
+ const monthIncome=payments
+  .filter(x=>(x.payment_date||'').startsWith(month))
+  .reduce((s,x)=>s+Number(x.amount||0),0);
+
+ const monthExpenses=expenses
+  .filter(x=>(x.expense_date||'').startsWith(month))
+  .reduce((s,x)=>s+Number(x.amount||0),0);
+
+ const debts=allInvoices.reduce((s,x)=>
+  s+Math.max(0,Number(x.total||0)-Number(x.paid||0)),0);
+
+ $('todayIncome').textContent=money(todayIncome);
+ $('todayExpenses').textContent=money(todayExpenses);
+ $('todayNet').textContent=money(todayIncome-todayExpenses);
+ $('totalDebts').textContent=money(debts);
+ $('monthIncome').textContent=money(monthIncome);
+ $('monthExpenses').textContent=money(monthExpenses);
+ $('monthNet').textContent=money(monthIncome-monthExpenses);
+
+ $('expensesList').innerHTML=expenses.length
+  ?expenses.map(x=>`<div class="item"><b>${esc(x.description)}</b><div>${money(x.amount)} — ${esc(x.expense_date)}</div></div>`).join('')
+  :'لا توجد مصروفات مسجلة حالياً.';
+ }
 function renderInvoices(){
  const q=$('search').value.trim().toLowerCase();
  const arr=invoices.filter(x=>[String(x.invoice_no),x.customer_name||'',x.phone||''].join(' ').toLowerCase().includes(q));
