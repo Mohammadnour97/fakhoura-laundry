@@ -276,6 +276,16 @@ $('login').onclick=async()=>{
 $('logout').onclick=async()=>{if(realtime)sb.removeChannel(realtime);await sb.auth.signOut();currentUser=null;currentProfile=null;show('app',false);show('listCard',false);show('detailCard',false);show('auth');msg('تم تسجيل الخروج.')};
 $('showNew').onclick=()=>{show('newInvoice');$('received').value=dateToday();initItems()};
 $('showEmployees').onclick=()=>{if(currentProfile.role!=='manager'){alert('هذه الصفحة للمدير فقط');return}show('newInvoice',false);show('employees');$('employeesList').textContent='جاري التحميل...'};
+$('showFinance').onclick=()=>{
+ if(currentProfile?.role!=='manager'){
+  alert('هذه الصفحة للمدير فقط');
+  return;
+ }
+ show('newInvoice',false);
+ show('employees',false);
+ show('detailCard',false);
+ show('finance');
+};
  $('addItem').onclick=addItem;$('cancelNew').onclick=()=>show('newInvoice',false);$('saveInvoice').onclick=saveInvoice;
 $('refresh').onclick=()=>loadInvoices().then(()=>msg('تم تحديث الفواتير.')).catch(e=>msg(e.message));
 $('search').oninput=renderInvoices;$('closeDetail').onclick=()=>show('detailCard',false);
