@@ -176,7 +176,16 @@ async function loadInvoices(){
  const payments=payRes.data||[];
  const expenses=expRes.data||[];
  const allInvoices=invRes.data||[];
+ const employeeIds=[...new Set(expenses.map(x=>x.recorded_by).filter(Boolean))];
+ const {data:profilesData,error:profilesError}=employeeIds.length
+  ?await sb.from('profiles').select('id,full_name').in('id',employeeIds)
+  :{data:[],error:null};
 
+ if(profilesError)throw profilesError;
+
+ const employeeNames=Object.fromEntries(
+  (profilesData||[]).map(p=>[p.id,p.full_name])
+ );
  const todayIncome=payments
   .filter(x=>x.payment_date===today)
   .reduce((s,x)=>s+Number(x.amount||0),0);
@@ -205,7 +214,7 @@ async function loadInvoices(){
  $('monthNet').textContent=money(monthIncome-monthExpenses);
 
  $('expensesList').innerHTML=expenses.length
-  ?expenses.map(x=>`<div class="item"><b>${esc(x.description)}</b><div>${money(x.amount)} — ${esc(x.expense_date)}</div></div>`).join('')
+  ?expenses.map(x=>`<div class="item"><b>${esc(x.description)}</b><div>${money(x.amount)} — ${esc(x.expense_date)}</div><div class="muted">سجّله: ${esc(employeeNames[x.recorded_by]||'غير معروف')}</div></div>`).join('')
   :'لا توجد مصروفات مسجلة حالياً.';
  }
  async function saveExpense(){
