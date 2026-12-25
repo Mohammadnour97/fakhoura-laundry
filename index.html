@@ -217,6 +217,41 @@ async function loadInvoices(){
   ?expenses.map(x=>`<div class="item"><b>${esc(x.description)}</b><div>${money(x.amount)} — ${esc(x.expense_date)}</div><div class="muted">سجّله: ${esc(employeeNames[x.recorded_by]||'غير معروف')}</div></div>`).join('')
   :'لا توجد مصروفات مسجلة حالياً.';
  }
+ async function createEmployee(){
+ const fullName=$('employeeName').value.trim();
+ const email=$('employeeEmail').value.trim();
+ const password=$('employeePassword').value;
+
+ if(!fullName||!email||!password){
+  alert('املأ الاسم والبريد الإلكتروني وكلمة المرور');
+  return;
+ }
+
+ try{
+  $('createEmployee').disabled=true;
+
+  const {data,error}=await sb.functions.invoke('manage-employees',{
+   body:{
+    full_name:fullName,
+    email:email,
+    password:password
+   }
+  });
+
+  if(error)throw error;
+
+  msg(data?.message||'تم إنشاء حساب الموظف بنجاح.');
+  $('employeeName').value='';
+  $('employeeEmail').value='';
+  $('employeePassword').value='';
+
+  alert('تم إنشاء حساب الموظف بنجاح.');
+ }catch(e){
+  alert('تعذر إنشاء حساب الموظف: '+e.message);
+ }finally{
+  $('createEmployee').disabled=false;
+ }
+ }
  async function saveExpense(){
  const description=$('expenseDescription').value.trim();
  const amount=Number($('expenseAmount').value);
@@ -400,7 +435,8 @@ $('showFinance').onclick=async()=>{
   msg('خطأ في تحميل الحسابات: '+e.message);
  }
 };
- $('closeFinance').onclick=()=>show('finance',false);
+$('closeFinance').onclick=()=>show('finance',false);
+ $('createEmployee').onclick=createEmployee;
 $('saveExpense').onclick=saveExpense;
 $('addItem').onclick=addItem;$('cancelNew').onclick=()=>show('newInvoice',false);$('saveInvoice').onclick=saveInvoice;
 $('refresh').onclick=()=>loadInvoices().then(()=>msg('تم تحديث الفواتير.')).catch(e=>msg(e.message));
