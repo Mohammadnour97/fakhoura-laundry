@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مصبغة الفاخورة</title>
+<style>
+body{font-family:Arial;background:#f1f5f9;margin:0;color:#17324d}
+header{background:#123d68;color:white;padding:25px;text-align:center}
+main{padding:16px;max-width:600px;margin:auto}
+.card{background:white;padding:18px;border-radius:14px;margin:14px 0}
+input,select,button{box-sizing:border-box;width:100%;padding:13px;margin:7px 0;border:1px solid #ccd5df;border-radius:8px;font-size:16px}
+button{background:#164b78;color:white;border:0;font-weight:bold}
+h2{font-size:19px}
+</style>
+</head>
+<body>
+<header>
+<h1>مصبغة الفاخورة</h1>
+<p>الفواتير • الخدمات • حسابات الزبائن</p>
+</header>
+<main>
+<div class="card">
+<h2>فاتورة جديدة</h2>
+<input id="customer" placeholder="اسم الزبون">
+<input id="phone" placeholder="رقم الهاتف">
+<select id="service">
+<option>غسيل</option>
+<option>كوي</option>
+<option>غسيل وكوي</option>
+<option>غسيل حرامات</option>
+<option>غسيل سجاد</option>
+<option>صباغ</option>
+</select>
+<input id="piece" placeholder="اسم القطعة">
+<input id="quantity" type="number" placeholder="العدد">
+<input id="price" type="number" placeholder="سعر القطعة">
+<button onclick="addInvoice()">حفظ الفاتورة</button>
+</div>
+<div class="card">
+<h2>الفواتير والطلبات</h2>
+<div id="invoices">لا توجد فواتير بعد</div>
+</div>
+</main>
+<script>
+function addInvoice(){
+let name=document.getElementById('customer').value;
+let phone=document.getElementById('phone').value;
+let service=document.getElementById('service').value;
+let piece=document.getElementById('piece').value;
+let qty=Number(document.getElementById('quantity').value);
+let price=Number(document.getElementById('price').value);
+if(!name||!piece||qty<=0||price<0){alert('يرجى إدخال البيانات');return;}
+let total=qty*price;
+let old=document.getElementById('invoices').innerHTML;
+if(old==='لا توجد فواتير بعد')old='';
+document.getElementById('invoices').innerHTML=old+
+'<div class="card"><b>'+name+'</b><br>'+phone+
+'<br>'+piece+' - '+service+'<br>العدد: '+qty+
+'<br>الإجمالي: '+total+'</div>';
+}
+</script>
+</body>
+</html>
