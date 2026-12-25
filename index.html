@@ -303,20 +303,132 @@ function renderInvoices(){
  $('invoiceRows').querySelectorAll('.open').forEach(b=>b.onclick=()=>openInvoice(b.dataset.id));
 }
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
 async function openInvoice(id){
- const inv=invoices.find(x=>x.id===id); if(!inv)return;
- const {data:items,error}=await sb.from('invoice_items').select('piece_name,service,quantity,unit_price').eq('invoice_id',id);
+ const inv=invoices.find(x=>x.id===id);
+ if(!inv)return;
+
+ const {data:items,error}=await sb.from('invoice_items')
+  .select('piece_name,service,quantity,unit_price')
+  .eq('invoice_id',id);
  if(error){msg(error.message);return}
+
  selectedInvoice=inv;
  $('detailTitle').textContent='فاتورة رقم '+inv.invoice_no;
- $('detailBody').innerHTML=`<p><b>الزبون:</b> ${esc(inv.customer_name)} — ${esc(inv.phone||'')}</p><p><b>الاستلام:</b> ${esc(inv.received_date||'')} — <b>التسليم:</b> ${esc(inv.due_date||'')}</p><p><b>الحالة:</b> ${esc(inv.status)}</p><table><thead><tr><th>الغرض</th><th>الخدمة</th><th>الكمية</th><th>سعر القطعة</th><th>المجموع</th></tr></thead><tbody>${(items||[]).map(i=>`<tr><td>${esc(i.piece_name)}</td><td>${esc(i.service)}</td><td>${i.quantity}</td><td>${money(i.unit_price)}</td><td>${money(i.quantity*i.unit_price)}</td></tr>`).join('')}</tbody></table><p><b>الإجمالي:</b> ${money(inv.total)} | <b>المقبوض:</b> ${money(inv.paid)} | <b>المتبقي:</b> ${money(inv.total-inv.paid)}</p>`;
+
+ const remaining=Math.max(0,Number(inv.total)-Number(inv.paid||0));
+
+ $('detailBody').innerHTML=`
+ <p><b>الزبون:</b> ${esc(inv.customer_name)} — ${esc(inv.phone||'')}</p>
+ <p><b>الاستلام:</b> ${esc(inv.received_date||'')} — <b>التسليم:</b> ${esc(inv.due_date||'')}</p>
+ <p><b>الحالة:</b> ${esc(inv.status)}</p>
+ <table><thead><tr><th>الغرض</th><th>الخدمة</th><th>الكمية</th><th>سعر القطعة</th><th>المجموع</th></tr></thead>
+ <tbody>${(items||[]).map(i=>`<tr><td>${esc(i.piece_name)}</td><td>${esc(i.service)}</td><td>${i.quantity}</td><td>${money(i.unit_price)}</td><td>${money(i.quantity*i.unit_price)}</td></tr>`).join('')}</tbody></table>
+ <p><b>الإجمالي:</b> ${money(inv.total)} | <b>المقبوض:</b> ${money(inv.paid||0)} | <b>المتبقي:</b> ${money(remaining)}</p>`;
+
  $('detailActions').innerHTML='';
- const st=document.createElement('select'); st.innerHTML=['قيد العمل','جاهز','تم التسليم'].map(s=>`<option ${s===inv.status?'selected':''}>${s}</option>`).join('');
- const upd=document.createElement('button');upd.textContent='حفظ الحالة';upd.onclick=async()=>{const {error}=await sb.from('invoices').update({status:st.value}).eq('id',id);if(error)msg(error.message);else{msg('تم تحديث الحالة.');await loadInvoices();openInvoice(id)}};
- $('detailActions').append(st,upd);
- if(currentProfile.role==='manager'){const del=document.createElement('button');del.className='danger';del.textContent='حذف الفاتورة';del.onclick=async()=>{if(!confirm('متأكد من حذف الفاتورة رقم '+inv.invoice_no+'؟'))return;const {error}=await sb.from('invoices').delete().eq('id',id);if(error)msg('لم يتم الحذف: '+error.message);else{show('detailCard',false);msg('تم حذف الفاتورة.');await loadInvoices()}};$('detailActions').append(del)}
+
+ const st=document.createElement('select');
+ st.innerHTML=['قيد العمل','جاهز','تم التسليم']
+  .map(s=>`<option ${s===inv.status?'selected':''}>${s}</option>`).join('');
+
+ const payBtn=document.createElement('button');
+ payBtn.className='secondary';
+ payBtn.textContent='تسجيل دفعة';
+ payBtn.onclick=async()=>{
+  const left=Math.max(0,Number(inv.total)-Number(inv.paid||0));
+  if(left<=0){alert('الفاتورة مدفوعة بالكامل.');return}
+  const raw=prompt('المتبقي: '+money(left)+'\nاكتب المبلغ المقبوض الآن:');
+  if(raw===null)return;
+  const amount=Number(raw);
+  if(!Number.isFinite(amount)||amount<=0||amount>left){
+   alert('أدخل مبلغاً صحيحاً لا يتجاوز المتبقي.');
+   return;
+  }
+  payBtn.disabled=true;
+  try{
+   const {error}=await sb.rpc('register_payment',{
+    p_invoice_id:id,
+    p_amount:amount
+   });
+   if(error)throw error;
+   msg('تم تسجيل الدفعة بنجاح.');
+   await loadInvoices();
+   openInvoice(id);
+  }catch(e){
+   alert('تعذر تسجيل الدفعة: '+e.message);
+   payBtn.disabled=false;
+  }
+ };
+
+ const upd=document.createElement('button');
+ upd.textContent='حفظ الحالة';
+ upd.onclick=async()=>{
+  let amount=0;
+  const left=Math.max(0,Number(inv.total)-Number(inv.paid||0));
+
+  if(st.value==='تم التسليم' && left>0){
+   const raw=prompt('المتبقي على الزبون: '+money(left)+'\nكم قبضت منه الآن؟ (اكتب 0 إذا لم تقبض شيئاً)');
+   if(raw===null)return;
+   amount=Number(raw);
+   if(!Number.isFinite(amount)||amount<0||amount>left){
+    alert('أدخل مبلغاً صحيحاً من صفر حتى '+left);
+    return;
+   }
+  }
+
+  upd.disabled=true;
+  try{
+   if(amount>0){
+    const {error:paymentError}=await sb.rpc('register_payment',{
+     p_invoice_id:id,
+     p_amount:amount
+    });
+    if(paymentError)throw paymentError;
+   }
+
+   const {error}=await sb.from('invoices')
+    .update({status:st.value}).eq('id',id);
+
+   if(error){
+    await loadInvoices();
+    openInvoice(id);
+    throw new Error(amount>0
+     ?'تم تسجيل الدفعة، لكن تعذر تحديث حالة الطلب: '+error.message
+     :'تعذر تحديث حالة الطلب: '+error.message);
+   }
+
+   msg('تم تحديث حالة الطلب وتسجيل المقبوض بنجاح.');
+   await loadInvoices();
+   openInvoice(id);
+  }catch(e){
+   alert(e.message);
+   upd.disabled=false;
+  }
+ };
+
+ $('detailActions').append(st,upd,payBtn);
+
+ if(currentProfile.role==='manager'){
+  const del=document.createElement('button');
+  del.className='danger';
+  del.textContent='حذف الفاتورة';
+  del.onclick=async()=>{
+   if(!confirm('متأكد من حذف الفاتورة رقم '+inv.invoice_no+'؟'))return;
+   const {error}=await sb.from('invoices').delete().eq('id',id);
+   if(error)msg('لم يتم الحذف: '+error.message);
+   else{
+    show('detailCard',false);
+    msg('تم حذف الفاتورة.');
+    await loadInvoices();
+   }
+  };
+  $('detailActions').append(del);
+ }
+
  show('detailCard');
 }
+
 async function saveInvoice(){
  const name=$('customer').value.trim();
  if(!name){alert('اكتب اسم الزبون أولاً');return}
