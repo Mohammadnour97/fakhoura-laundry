@@ -336,6 +336,13 @@ $('showFinance').onclick=async()=>{
  show('employees',false);
  show('detailCard',false);
  show('finance');
+
+ try{
+  await loadFinance();
+  msg('تم تحديث الحسابات المالية.');
+ }catch(e){
+  msg('خطأ في تحميل الحسابات: '+e.message);
+ }
 };
  $('addItem').onclick=addItem;$('cancelNew').onclick=()=>show('newInvoice',false);$('saveInvoice').onclick=saveInvoice;
 $('refresh').onclick=()=>loadInvoices().then(()=>msg('تم تحديث الفواتير.')).catch(e=>msg(e.message));
