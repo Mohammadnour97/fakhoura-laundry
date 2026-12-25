@@ -154,21 +154,78 @@ async function openInvoice(id){
  show('detailCard');
 }
 async function saveInvoice(){
- const name=$('customer').value.trim(); if(!name){alert('اكتب اسم الزبون أولاً');return}
- const items=readItems(); if(!items.length||items.some(x=>!x.piece_name)){alert('أضف غرضاً واكتب اسمه لكل سطر');return}
- const total=calcTotal(), paid=Number($('paid').value||0);
- if(paid<0||paid>total){alert('تأكد من قيمة المقبوض؛ يجب ألا تتجاوز الإجمالي.');return}
+ const name=$('customer').value.trim();
+ if(!name){alert('اكتب اسم الزبون أولاً');return}
+
+ const items=readItems();
+ if(!items.length||items.some(x=>!x.piece_name)){
+  alert('أضف غرضاً واكتب اسمه لكل سطر');
+  return;
+ }
+ const total=calcTotal();
+ const paid=Number($('paid').value||0);
+
+ if(paid<0||paid>total){
+  alert('تأكد من قيمة المقبوض؛ يجب ألا تتجاوز الإجمالي.');
+  return;
+ }
+
  $('saveInvoice').disabled=true;
+
  try{
-  const payload={customer_name:name,phone:$('phone').value.trim(),received_date:$('received').value||dateToday(),due_date:$('due').value||null,status:$('status').value,total,paid,created_by:currentUser.id};
-  const {data,error}=await sb.from('invoices').insert(payload).select('id,invoice_no').single();
+  const payload={
+   customer_name:name,
+   phone:$('phone').value.trim(),
+   received_date:$('received').value||dateToday(),
+   due_date:$('due').value||null,
+   status:$('status').value,
+   total,
+   paid:0,
+   created_by:currentUser.id
+  };
+
+  const {data,error}=await sb.from('invoices')
+   .insert(payload)
+   .select('id,invoice_no')
+   .single();
+
   if(error)throw error;
+
   const rows=items.map(x=>({...x,invoice_id:data.id}));
-  const ins=await sb.from('invoice_items').insert(rows); if(ins.error)throw new Error('تم إنشاء رأس الفاتورة لكن تعذرت إضافة الأغراض: '+ins.error.message+' — راجع الفاتورة قبل إعادة المحاولة.');
+  const ins=await sb.from('invoice_items').insert(rows);
+
+  if(ins.error){
+   throw new Error('تم إنشاء الفاتورة لكن تعذرت إضافة الأغراض: '+ins.error.message);
+  }
+
+  if(paid>0){
+   const {error:paymentError}=await sb.rpc('register_payment',{
+    p_invoice_id:data.id,
+    p_amount:paid
+   });
+
+   if(paymentError){
+    throw new Error('تم إنشاء الفاتورة، لكن تعذر تسجيل المقبوض: '+paymentError.message);
+   }
+  }
+
   msg('تم حفظ الفاتورة رقم '+data.invoice_no);
-  show('newInvoice',false); $('customer').value='';$('phone').value='';$('paid').value='0';$('status').value='قيد العمل';initItems();await loadInvoices();
- }catch(e){msg('خطأ: '+e.message)}finally{$('saveInvoice').disabled=false}
+
+  show('newInvoice',false);
+  $('customer').value='';
+  $('phone').value='';
+  $('paid').value='0';
+  $('status').value='قيد العمل';
+  initItems();
+  await loadInvoices();
+
+ }catch(e){
+  msg('خطأ: '+e.message);
+ }finally{
+  $('saveInvoice').disabled=false;
+ }
 }
+ 
 async function afterLogin(){
  show('auth',false);show('app');show('listCard');
  try{await loadProfile();await loadInvoices();show('setup',false);msg('تم الاتصال بنجاح. الفواتير تتحدث عند التحديث.');startRealtime()}
