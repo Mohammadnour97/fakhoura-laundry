@@ -430,6 +430,79 @@ const {error}=await sb.from('invoices')
 
  $('detailActions').append(st,upd,payBtn);
 
+const printBtn=document.createElement('button');
+printBtn.className='secondary';
+printBtn.textContent='🖨️ طباعة الفاتورة';
+printBtn.onclick=()=>{
+ const rows=(items||[]).map(i=>`
+  <tr>
+   <td>${esc(i.piece_name)}<br><small>${esc(i.service)}</small></td>
+   <td>${i.quantity}</td>
+   <td>${money(i.unit_price)}</td>
+   <td>${money(i.quantity*i.unit_price)}</td>
+  </tr>
+ `).join('');
+
+ const receipt=`
+ <!doctype html>
+ <html lang="ar" dir="rtl">
+ <head>
+ <meta charset="utf-8">
+ <title>فاتورة ${inv.invoice_no}</title>
+ <style>
+ @page{size:80mm auto;margin:4mm}
+ *{box-sizing:border-box}
+ body{width:72mm;margin:auto;font-family:Tahoma,Arial,sans-serif;color:#111;font-size:12px}
+ .center{text-align:center}
+ h2{font-size:19px;margin:5px 0}
+ .line{border-top:1px dashed #555;margin:9px 0}
+ table{width:100%;border-collapse:collapse;font-size:11px}
+ th,td{padding:6px 2px;text-align:right;border-bottom:1px dotted #aaa}
+ .total{font-weight:bold;font-size:14px}
+ .small{font-size:11px;line-height:1.8}
+ </style>
+ </head>
+ <body>
+ <div class="center">
+  <h2>مصبغة الفاخورة</h2>
+  <div>0982 133 641</div>
+  <div class="line"></div>
+  <b>فاتورة رقم: ${inv.invoice_no}</b>
+ </div>
+ <div class="line"></div>
+ <div class="small">
+  الزبون: ${esc(inv.customer_name)}<br>
+  الهاتف: ${esc(inv.phone||'—')}<br>
+  تاريخ الاستلام: ${esc(inv.received_date||'')}<br>
+  موعد التسليم: ${esc(inv.due_date||'—')}<br>
+  الحالة: ${esc(inv.status)}
+ </div>
+ <div class="line"></div>
+ <table>
+  <thead><tr><th>الغرض والخدمة</th><th>العدد</th><th>السعر</th><th>المجموع</th></tr></thead>
+  <tbody>${rows}</tbody>
+ </table>
+ <div class="line"></div>
+ <div class="small">
+  الإجمالي: <b>${money(inv.total)}</b><br>
+  المقبوض: <b>${money(inv.paid||0)}</b><br>
+  المتبقي: <b>${money(remaining)}</b><br>
+  استلم الطلب: ${esc(staffNames[inv.created_by]||'غير معروف')}<br>
+  سلّم الطلب: ${esc(staffNames[inv.delivered_by]||'لم يُسلّم بعد')}
+ </div>
+ <div class="line"></div>
+ <div class="center small">شكراً لثقتكم بمصبغة الفاخورة</div>
+ </body>
+ </html>`;
+
+ const w=window.open('','_blank','width=400,height=700');
+ if(!w){alert('اسمح بفتح النوافذ المنبثقة حتى تتم الطباعة.');return}
+ w.document.write(receipt);
+ w.document.close();
+ w.onload=()=>{w.focus();w.print()};
+};
+$('detailActions').append(printBtn);
+
  if(currentProfile.role==='manager'){
   const del=document.createElement('button');
   del.className='danger';
