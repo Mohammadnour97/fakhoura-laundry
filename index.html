@@ -112,10 +112,10 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:right;
 </section>
 <section class="card hidden" id="listCard">
 <div class="topline"><h2>الفواتير والطلبات</h2><span class="muted" id="count"></span></div>
-<label>تاريخ الفواتير</label>
-<input id="invoiceDate" type="date">
+<label>اختيار شهر الفواتير</label>
+<input id="invoiceMonth" type="month">
 <div class="actions">
-<button class="secondary" id="allInvoiceDates">عرض كل الأيام</button>
+<button class="secondary" id="allInvoiceMonths">عرض كل الأشهر</button>
 </div>
 
 <label>بحث برقم الفاتورة أو اسم الزبون أو الهاتف</label>
@@ -163,8 +163,12 @@ async function loadProfile(){
  $('who').textContent=(data.full_name||currentUser.email)+' — '+(data.role==='manager'?'مدير':'موظف');
 }
 async function loadInvoices(){
- const {data,error}=await sb.from('invoices').select('id,invoice_no,customer_name,phone,received_date,due_date,status,total,paid,created_at,received_by,created_by,delivered_by').order('invoice_no',{ascending:false});
+ const {data,error}=await sb.from('invoices')
+  .select('id,invoice_no,invoice_month,customer_name,phone,received_date,due_date,status,total,paid,created_at,received_by,created_by,delivered_by')
+  .order('created_at',{ascending:false});
+
  if(error) throw error;
+
  invoices=data||[];
  renderInvoices();
 }
@@ -306,17 +310,18 @@ alert('تعذر إنشاء حساب الموظف: '+details);
  }finally{
   $('saveExpense').disabled=false;
  }
- }function renderInvoices(){
+}
+function renderInvoices(){
  const q=$('search').value.trim().toLowerCase();
- const selectedDate=$('invoiceDate').value;
+ const selectedMonth=$('invoiceMonth').value;
 
  const arr=invoices.filter(x=>{
   const matchesSearch=[String(x.invoice_no),x.customer_name||'',x.phone||'']
    .join(' ').toLowerCase().includes(q);
 
-  const matchesDate=!selectedDate||x.received_date===selectedDate;
+  const matchesMonth=!selectedMonth||x.invoice_month===selectedMonth;
 
-  return matchesSearch&&matchesDate;
+  return matchesSearch&&matchesMonth;
  });
 
  $('count').textContent=arr.length+' فاتورة';
@@ -324,7 +329,8 @@ alert('تعذر إنشاء حساب الموظف: '+details);
  $('invoiceRows').innerHTML=arr.map(x=>`<tr><td>${x.invoice_no}</td><td>${esc(x.customer_name)}</td><td>${money(x.total)}</td><td>${money(x.paid)}</td><td>${money(Number(x.total)-Number(x.paid))}</td><td><span class="pill">${esc(x.status)}</span></td><td><button class="secondary open" data-id="${x.id}">فتح</button></td></tr>`).join('');
 
  $('invoiceRows').querySelectorAll('.open').forEach(b=>b.onclick=()=>openInvoice(b.dataset.id));
-}function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+ }
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 
 async function openInvoice(id){
  const inv=invoices.find(x=>x.id===id);
@@ -675,13 +681,23 @@ $('saveExpense').onclick=saveExpense;
 $('addItem').onclick=addItem;$('cancelNew').onclick=()=>show('newInvoice',false);$('saveInvoice').onclick=saveInvoice;
 $('refresh').onclick=()=>loadInvoices().then(()=>msg('تم تحديث الفواتير.')).catch(e=>msg(e.message));
 $('search').oninput=renderInvoices;
-$('invoiceDate').onchange=renderInvoices;
-$('allInvoiceDates').onclick=()=>{
- $('invoiceDate').value='';
+$('invoiceMonth').onchange=renderInvoices;
+$('allInvoiceMonths').onclick=()=>{
+ $('invoiceMonth').value='';
  renderInvoices();
-};
+ };
 $('closeDetail').onclick=()=>show('detailCard',false);
 const c=config();
-if(c.url&&c.key){$('projectUrl').value=c.url;$('publishableKey').value=c.key;try{connect(c.url,c.key);show('setup',false);show('auth')}catch(e){show('setup')}}
+if(c.url&&c.key){
+ $('projectUrl').value=c.url;
+ $('publishableKey').value=c.key;
+ try{
+  connect(c.url,c.key);
+  show('setup',false);
+  show('auth');
+ }catch(e){
+  show('setup');
+ }
+}
 })();
 </script></body></html>
