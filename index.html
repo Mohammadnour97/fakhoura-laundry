@@ -312,7 +312,20 @@ async function openInvoice(id){
   .select('piece_name,service,quantity,unit_price')
   .eq('invoice_id',id);
  if(error){msg(error.message);return}
+const employeeIds=[inv.created_by,inv.delivered_by].filter(Boolean);
 
+const {data:staff,error:staffError}=employeeIds.length
+ ? await sb.from('profiles').select('id,full_name').in('id',employeeIds)
+ : {data:[],error:null};
+
+if(staffError){
+ msg('تعذر قراءة أسماء الموظفين: '+staffError.message);
+ return;
+}
+
+const staffNames=Object.fromEntries(
+ (staff||[]).map(p=>[p.id,p.full_name])
+);
  selectedInvoice=inv;
  $('detailTitle').textContent='فاتورة رقم '+inv.invoice_no;
 
@@ -321,6 +334,8 @@ async function openInvoice(id){
  $('detailBody').innerHTML=`
  <p><b>الزبون:</b> ${esc(inv.customer_name)} — ${esc(inv.phone||'')}</p>
  <p><b>الاستلام:</b> ${esc(inv.received_date||'')} — <b>التسليم:</b> ${esc(inv.due_date||'')}</p>
+<p><b>استلم الطلب:</b> ${esc(staffNames[inv.created_by]||'غير معروف')}</p>
+<p><b>سلّم الطلب:</b> ${esc(staffNames[inv.delivered_by]||'لم يُسلّم بعد')}</p>
  <p><b>الحالة:</b> ${esc(inv.status)}</p>
  <table><thead><tr><th>الغرض</th><th>الخدمة</th><th>الكمية</th><th>سعر القطعة</th><th>المجموع</th></tr></thead>
  <tbody>${(items||[]).map(i=>`<tr><td>${esc(i.piece_name)}</td><td>${esc(i.service)}</td><td>${i.quantity}</td><td>${money(i.unit_price)}</td><td>${money(i.quantity*i.unit_price)}</td></tr>`).join('')}</tbody></table>
