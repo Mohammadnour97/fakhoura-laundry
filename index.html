@@ -163,8 +163,10 @@ async function loadProfile(){
  $('who').textContent=(data.full_name||currentUser.email)+' — '+(data.role==='manager'?'مدير':'موظف');
 }
 async function loadInvoices(){
- const {data,error}=await sb.from('invoices').select('id,invoice_no,customer_name,phone,received_date,due_date,status,total,paid,created_at,created_by,delivered_by').order('invoice_no',{ascending:false});
- if(error) throw error; invoices=data||[]; renderInvoices();
+ const {data,error}=await sb.from('invoices').select('id,invoice_no,customer_name,phone,received_date,due_date,status,total,paid,created_at,received_by,created_by,delivered_by').order('invoice_no',{ascending:false});
+ if(error) throw error;
+ invoices=data||[];
+ renderInvoices();
 }
  async function loadFinance(){
  if(currentProfile?.role!=='manager') return;
@@ -332,7 +334,7 @@ async function openInvoice(id){
   .select('piece_name,service,quantity,unit_price')
   .eq('invoice_id',id);
  if(error){msg(error.message);return}
-const employeeIds=[inv.created_by,inv.delivered_by].filter(Boolean);
+const employeeIds=[inv.received_by,inv.delivered_by].filter(Boolean);
 
 const {data:staff,error:staffError}=employeeIds.length
  ? await sb.from('profiles').select('id,full_name').in('id',employeeIds)
@@ -354,7 +356,7 @@ const staffNames=Object.fromEntries(
  $('detailBody').innerHTML=`
  <p><b>الزبون:</b> ${esc(inv.customer_name)} — ${esc(inv.phone||'')}</p>
  <p><b>الاستلام:</b> ${esc(inv.received_date||'')} — <b>التسليم:</b> ${esc(inv.due_date||'')}</p>
-<p><b>استلم الطلب:</b> ${esc(staffNames[inv.created_by]||'غير معروف')}</p>
+<p><b>استلم الطلب:</b> ${esc(staffNames[inv.received_by]||'غير معروف')}</p>
 <p><b>سلّم الطلب:</b> ${esc(staffNames[inv.delivered_by]||'لم يُسلّم بعد')}</p>
  <p><b>الحالة:</b> ${esc(inv.status)}</p>
  <table><thead><tr><th>الغرض</th><th>الخدمة</th><th>الكمية</th><th>سعر القطعة</th><th>المجموع</th></tr></thead>
@@ -507,7 +509,7 @@ printBtn.onclick=()=>{
   الإجمالي: <b>${money(inv.total)}</b><br>
   المقبوض: <b>${money(inv.paid||0)}</b><br>
   المتبقي: <b>${money(remaining)}</b><br>
-  استلم الطلب: ${esc(staffNames[inv.created_by]||'غير معروف')}<br>
+استلم الطلب: ${esc(staffNames[inv.received_by]||'غير معروف')}<br>
   سلّم الطلب: ${esc(staffNames[inv.delivered_by]||'لم يُسلّم بعد')}
  </div>
  <div class="line"></div>
@@ -571,7 +573,8 @@ async function saveInvoice(){
    status:$('status').value,
    total,
    paid:0,
-   created_by:currentUser.id
+created_by:currentUser.id,
+received_by:currentUser.id
   };
 
   const {data,error}=await sb.from('invoices')
