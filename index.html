@@ -112,7 +112,14 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:right;
 </section>
 <section class="card hidden" id="listCard">
 <div class="topline"><h2>الفواتير والطلبات</h2><span class="muted" id="count"></span></div>
-<label>بحث برقم الفاتورة أو اسم الزبون أو الهاتف</label><input id="search" placeholder="اكتب للبحث...">
+<label>تاريخ الفواتير</label>
+<input id="invoiceDate" type="date">
+<div class="actions">
+<button class="secondary" id="allInvoiceDates">عرض كل الأيام</button>
+</div>
+
+<label>بحث برقم الفاتورة أو اسم الزبون أو الهاتف</label>
+<input id="search" placeholder="اكتب للبحث...">
 <div style="overflow:auto;margin-top:10px"><table><thead><tr><th>رقم</th><th>الزبون</th><th>الإجمالي</th><th>المقبوض</th><th>المتبقي</th><th>الحالة</th><th>التفاصيل</th></tr></thead><tbody id="invoiceRows"></tbody></table></div>
 </section>
 <section class="card hidden" id="detailCard"><div class="topline"><h2 id="detailTitle">تفاصيل الفاتورة</h2><button class="secondary" id="closeDetail">إغلاق</button></div><div id="detailBody"></div><div class="actions" id="detailActions"></div></section>
@@ -297,15 +304,25 @@ alert('تعذر إنشاء حساب الموظف: '+details);
  }finally{
   $('saveExpense').disabled=false;
  }
- }
-function renderInvoices(){
+ }function renderInvoices(){
  const q=$('search').value.trim().toLowerCase();
- const arr=invoices.filter(x=>[String(x.invoice_no),x.customer_name||'',x.phone||''].join(' ').toLowerCase().includes(q));
+ const selectedDate=$('invoiceDate').value;
+
+ const arr=invoices.filter(x=>{
+  const matchesSearch=[String(x.invoice_no),x.customer_name||'',x.phone||'']
+   .join(' ').toLowerCase().includes(q);
+
+  const matchesDate=!selectedDate||x.received_date===selectedDate;
+
+  return matchesSearch&&matchesDate;
+ });
+
  $('count').textContent=arr.length+' فاتورة';
+
  $('invoiceRows').innerHTML=arr.map(x=>`<tr><td>${x.invoice_no}</td><td>${esc(x.customer_name)}</td><td>${money(x.total)}</td><td>${money(x.paid)}</td><td>${money(Number(x.total)-Number(x.paid))}</td><td><span class="pill">${esc(x.status)}</span></td><td><button class="secondary open" data-id="${x.id}">فتح</button></td></tr>`).join('');
+
  $('invoiceRows').querySelectorAll('.open').forEach(b=>b.onclick=()=>openInvoice(b.dataset.id));
-}
-function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+}function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 
 async function openInvoice(id){
  const inv=invoices.find(x=>x.id===id);
