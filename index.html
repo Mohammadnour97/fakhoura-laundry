@@ -671,7 +671,13 @@ $('financeMonth').onchange=()=>loadFinance().catch(e=>msg('خطأ في تحمي�
 $('saveExpense').onclick=saveExpense;
 $('addItem').onclick=addItem;$('cancelNew').onclick=()=>show('newInvoice',false);$('saveInvoice').onclick=saveInvoice;
 $('refresh').onclick=()=>loadInvoices().then(()=>msg('تم تحديث الفواتير.')).catch(e=>msg(e.message));
-$('search').oninput=renderInvoices;$('closeDetail').onclick=()=>show('detailCard',false);
+$('search').oninput=renderInvoices;
+$('invoiceDate').onchange=renderInvoices;
+$('allInvoiceDates').onclick=()=>{
+ $('invoiceDate').value='';
+ renderInvoices();
+};
+$('closeDetail').onclick=()=>show('detailCard',false);
 const c=config();
 if(c.url&&c.key){$('projectUrl').value=c.url;$('publishableKey').value=c.key;try{connect(c.url,c.key);show('setup',false);show('auth')}catch(e){show('setup')}}
 })();
