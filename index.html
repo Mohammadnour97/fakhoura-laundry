@@ -66,6 +66,8 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:right;
 </section> 
 <section class="card hidden" id="finance">
 <h2>الحسابات المالية</h2>
+ <label>اختيار شهر الحسابات</label>
+<input id="financeMonth" type="month">
 <div class="row">
 <div class="item"><label>دخل اليوم</label><h2 id="todayIncome">0 ل.س</h2></div>
 <div class="item"><label>مصروفات اليوم</label><h2 id="todayExpenses">0 ل.س</h2></div>
@@ -161,7 +163,8 @@ async function loadInvoices(){
  if(currentProfile?.role!=='manager') return;
 
  const today=dateToday();
- const month=today.slice(0,7);
+ if(!$('financeMonth').value) $('financeMonth').value=today.slice(0,7);
+const month=$('financeMonth').value;
 
  const [payRes,expRes,invRes]=await Promise.all([
   sb.from('payments').select('amount,payment_date'),
@@ -201,7 +204,7 @@ async function loadInvoices(){
  const monthExpenses=expenses
   .filter(x=>(x.expense_date||'').startsWith(month))
   .reduce((s,x)=>s+Number(x.amount||0),0);
-
+const monthExpensesList=expenses.filter(x=>(x.expense_date||'').startsWith(month));
  const debts=allInvoices.reduce((s,x)=>
   s+Math.max(0,Number(x.total||0)-Number(x.paid||0)),0);
 
@@ -213,9 +216,9 @@ async function loadInvoices(){
  $('monthExpenses').textContent=money(monthExpenses);
  $('monthNet').textContent=money(monthIncome-monthExpenses);
 
- $('expensesList').innerHTML=expenses.length
-  ?expenses.map(x=>`<div class="item"><b>${esc(x.description)}</b><div>${money(x.amount)} — ${esc(x.expense_date)}</div><div class="muted">سجّله: ${esc(employeeNames[x.recorded_by]||'غير معروف')}</div></div>`).join('')
-  :'لا توجد مصروفات مسجلة حالياً.';
+ $('expensesList').innerHTML=monthExpensesList.length
+  ?monthExpensesList.map(x=>`<div class="item"><b>${esc(x.description)}</b><div>${money(x.amount)} — ${esc(x.expense_date)}</div><div class="muted">سجّله: ${esc(employeeNames[x.recorded_by]||'غير معروف')}</div></div>`).join('')
+  :'لا توجد مصروفات مسجلة في هذا الشهر.';
  }
  async function createEmployee(){
  const fullName=$('employeeName').value.trim();
@@ -646,6 +649,7 @@ $('showFinance').onclick=async()=>{
  }
 };
 $('closeFinance').onclick=()=>show('finance',false);
+$('financeMonth').onchange=()=>loadFinance().catch(e=>msg('خطأ في تحميل الحسابات: '+e.message));
  $('createEmployee').onclick=createEmployee;
 $('saveExpense').onclick=saveExpense;
 $('addItem').onclick=addItem;$('cancelNew').onclick=()=>show('newInvoice',false);$('saveInvoice').onclick=saveInvoice;
