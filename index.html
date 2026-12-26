@@ -154,7 +154,7 @@ async function loadProfile(){
  $('who').textContent=(data.full_name||currentUser.email)+' — '+(data.role==='manager'?'مدير':'موظف');
 }
 async function loadInvoices(){
- const {data,error}=await sb.from('invoices').select('id,invoice_no,customer_name,phone,received_date,due_date,status,total,paid,created_at').order('invoice_no',{ascending:false});
+ const {data,error}=await sb.from('invoices').select('id,invoice_no,customer_name,phone,received_date,due_date,status,total,paid,created_at,created_by,delivered_by').order('invoice_no',{ascending:false});
  if(error) throw error; invoices=data||[]; renderInvoices();
 }
  async function loadFinance(){
@@ -387,8 +387,14 @@ async function openInvoice(id){
     if(paymentError)throw paymentError;
    }
 
-   const {error}=await sb.from('invoices')
-    .update({status:st.value}).eq('id',id);
+const updateData={status:st.value};
+
+if(st.value==='تم التسليم'){
+ updateData.delivered_by=currentUser.id;
+}
+
+const {error}=await sb.from('invoices')
+ .update(updateData).eq('id',id);
 
    if(error){
     await loadInvoices();
